@@ -136,7 +136,10 @@ resolver.define('generateRiskForecast', async () => {
 
 resolver.define('getLatestForecast', async () => {
   const stored = (await kvs.get(KVS_LATEST_FORECAST)) as Record<string, unknown> | undefined;
-  return stored ?? { ok: false, summary: 'No forecast yet.', risks: [] };
+  if (!stored) {
+    return { ok: false, summary: 'No forecast yet.', risks: [] };
+  }
+  return stored;
 });
 
 resolver.define('closeNightShiftHandover', async () => {
@@ -151,7 +154,7 @@ resolver.define('closeNightShiftHandover', async () => {
     incidentCount: overnight.length,
     jiraFilterUrl: config.projectKey ? `#jql-project-${config.projectKey}` : undefined,
     closedAt: new Date().toISOString(),
-    incidents: overnight.map(mapIncidentToApi),
+    incidents: overnight.map(mapHandoverIncident),
   };
   await kvs.set(KVS_LATEST_HANDOVER, payload);
   return payload;
@@ -160,7 +163,11 @@ resolver.define('closeNightShiftHandover', async () => {
 resolver.define('getHandover', async (req: { payload?: { date?: string } }) => {
   const stored = (await kvs.get(KVS_LATEST_HANDOVER)) as Record<string, unknown> | undefined;
   if (!stored) {
-    return { ok: false, confluencePageUrl: '', incidentCount: 0 };
+    return { ok: false, confluencePageUrl: '', incidentCount: 0, incidents: [] };
+  }
+  const row = stored as { incidents?: unknown[] };
+  if (!Array.isArray(row.incidents)) {
+    row.incidents = [];
   }
   return stored;
 });
@@ -217,6 +224,30 @@ function mapIncidentToApi(i: IncidentRecord) {
     wakeReason: i.wakeReason,
     remediationMode: i.remediationMode,
     createdAt: i.createdAt,
+    level: i.investigation?.proposedLevel,
+  };
+}
+
+/** Handover / macro: level + outcome for badges (auto vs approved vs escalated). */
+function mapHandoverIncident(i: IncidentRecord) {
+  enrichIncidentMeta(i);
+  const level = i.investigation?.proposedLevel ?? 'L4';
+  let outcome: 'auto_fixed' | 'approved' | 'escalated' | 'pending' | 'other' = 'other';
+  if (i.status === 'escalated') outcome = 'escalated';
+  else if (i.status === 'awaiting_approval') outcome = 'pending';
+  else if (i.status === 'resolved' && level === 'L1') outcome = 'auto_fixed';
+  else if (i.status === 'resolved' && level === 'L2') outcome = 'approved';
+  else if (i.status === 'resolved') outcome = 'auto_fixed';
+
+  return {
+    id: i.id,
+    jiraKey: i.jiraKey,
+    service: i.service,
+    title: incidentTitle(i),
+    status: i.status,
+    level,
+    outcome,
+    remediationMode: i.remediationMode,
   };
 }
 
