@@ -1,0 +1,80 @@
+modules:
+  jira:globalPage:
+    - key: nightops-console
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: NightOps
+  jira:issuePanel:
+    - key: nightops-issue-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: NightOps
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  macro:
+    - key: nightops-handover-macro
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: NightOps Handover
+  webtrigger:
+    - key: nightops-alert-ingest
+      function: alert-ingest
+  consumer:
+    - key: incident-consumer
+      queue: incident-jobs
+      function: process-incident-fn
+  function:
+    - key: resolver
+      handler: resolvers.handler
+    - key: alert-ingest
+      handler: webtrigger.handler
+    - key: process-incident-fn
+      handler: consumer.handleJob
+      timeoutSeconds: 300
+  scheduledTrigger:
+    - key: risk-and-handover-cron
+      function: scheduled.handler
+      interval: hour
+
+resources:
+  # Aryan: point to src/frontend/build after Vite build
+  - key: main
+    path: static/frontend-placeholder
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+  id: ari:cloud:ecosystem::app/REPLACE_AFTER_FORGE_REGISTER
+  licensing:
+    enabled: false
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: true
+
+permissions:
+  content:
+    styles:
+      - unsafe-inline
+  scopes:
+    - storage:app
+    - read:jira-work
+    - write:jira-work
+    - read:confluence-content.all
+    - write:confluence-content.all
+    - read:confluence-space.summary
+  external:
+    fetch:
+      backend:
+        - address: '*.workers.dev'
+        - address: '*.webtrigger.atlassian.app'
+
+environment:
+  variables:
+    NIGHTOPS_WEBTRIGGER_MODULE_KEY: nightops-alert-ingest

@@ -1,0 +1,9 @@
+name = "nightops-demo"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+
+# Per-tenant state lives in KV
+[[kv_namespaces]]
+binding = "TENANTS"
+id = "REPLACE_WITH_KV_ID"
+preview_id = "REPLACE_WITH_PREVIEW_KV_ID"
