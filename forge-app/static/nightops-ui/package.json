@@ -1,0 +1,9 @@
+{
+  "name": "nightops-ui",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "build": "mkdir -p build && cp stub/index.html build/index.html",
+    "dev": "echo \"Replace with Vite (port 3000) for forge tunnel — see README\""
+  }
+}

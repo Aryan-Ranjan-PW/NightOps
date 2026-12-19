@@ -5,5 +5,5 @@ compatibility_date = "2024-12-01"
 # Per-tenant state lives in KV
 [[kv_namespaces]]
 binding = "TENANTS"
-id = "REPLACE_WITH_KV_ID"
-preview_id = "REPLACE_WITH_PREVIEW_KV_ID"
+id = "794cdc54d5ee4452b01b5a67b93f191a"
+preview_id = "794cdc54d5ee4452b01b5a67b93f191a"

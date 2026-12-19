@@ -4,14 +4,12 @@ modules:
       resource: main
       resolver:
         function: resolver
-      render: native
       title: NightOps
   jira:issuePanel:
     - key: nightops-issue-panel
       resource: main
       resolver:
         function: resolver
-      render: native
       title: NightOps
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   macro:
@@ -19,7 +17,6 @@ modules:
       resource: main
       resolver:
         function: resolver
-      render: native
       title: NightOps Handover
   webtrigger:
     - key: nightops-alert-ingest
@@ -30,51 +27,50 @@ modules:
       function: process-incident-fn
   function:
     - key: resolver
-      handler: resolvers.handler
+      handler: resolvers/index.handler
     - key: alert-ingest
       handler: webtrigger.handler
     - key: process-incident-fn
       handler: consumer.handleJob
       timeoutSeconds: 300
+    - key: scheduled-tick
+      handler: scheduled.handler
   scheduledTrigger:
     - key: risk-and-handover-cron
-      function: scheduled.handler
+      function: scheduled-tick
       interval: hour
 
 resources:
-  # Aryan: point to src/frontend/build after Vite build
   - key: main
-    path: static/frontend-placeholder
+    path: static/nightops-ui/build
+    tunnel:
+      port: 3000
 app:
   runtime:
     name: nodejs24.x
     memoryMB: 256
-  id: ari:cloud:ecosystem::app/REPLACE_AFTER_FORGE_REGISTER
+  id: ari:cloud:ecosystem::app/81abfb23-cb2b-4896-978c-98d1aa157ea9
   licensing:
     enabled: false
   compatibility:
     jira:
       required: true
     confluence:
-      required: true
+      required: false
 
 permissions:
   content:
     styles:
       - unsafe-inline
   scopes:
+    - read:space:confluence
     - storage:app
     - read:jira-work
     - write:jira-work
     - read:confluence-content.all
-    - write:confluence-content.all
-    - read:confluence-space.summary
+    - write:confluence-content
   external:
     fetch:
       backend:
-        - address: '*.workers.dev'
-        - address: '*.webtrigger.atlassian.app'
-
-environment:
-  variables:
-    NIGHTOPS_WEBTRIGGER_MODULE_KEY: nightops-alert-ingest
+        - address: "*.workers.dev"
+        - address: "*.webtrigger.atlassian.app"

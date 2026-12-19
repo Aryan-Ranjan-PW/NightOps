@@ -6,4 +6,7 @@ dist/
 *.log
 .DS_Store
 .forge/
+.idea/
+forge-app/static/nightops-ui/build/
+forge-app/static/nightops-ui/node_modules/
 docs/
